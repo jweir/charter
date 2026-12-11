@@ -1125,10 +1125,10 @@ selection (Listener listener_) =
                     scalar.invert
 
                 ( bx0, by0 ) =
-                    ( ix dx0, iy (dy0 - listener_.box.height |> abs) )
+                    ( ix dx0, iy (listener_.box.height - dy0) )
 
                 ( bx1, by1 ) =
-                    ( ix dx1, iy (dy1 - listener_.box.height |> abs) )
+                    ( ix dx1, iy (listener_.box.height - dy1) )
             in
             Just
                 ( ( min bx0 bx1, min by0 by1 )

@@ -14,6 +14,7 @@ import Time
 type alias Model =
     { listener : Charter.Listener
     , listener2 : Charter.Listener
+    , scatterListener : Charter.Listener
     , clicked : Maybe Point
     , hover : Maybe Point
     , width : Size
@@ -28,6 +29,7 @@ type Size
 type Msg
     = Select Charter.Listener
     | Select2 Charter.Listener
+    | SelectScatter Charter.Listener
     | Click Charter.Listener
     | Hover Charter.Listener
     | ChangeSize Size
@@ -44,6 +46,7 @@ main =
             \_ ->
                 ( { listener = Charter.listener 
                   , listener2 = Charter.select Charter.listener (x0, 0) (x1, 0)
+                  , scatterListener = Charter.listener
                   , clicked = Nothing
                   , hover = Nothing
                   , width = Large
@@ -61,6 +64,7 @@ subscriptions model =
     Sub.batch
         [ Charter.subscribe model.listener Select
         , Charter.subscribe model.listener2 Select2
+        , Charter.subscribe model.scatterListener SelectScatter
         ]
 
 
@@ -102,6 +106,11 @@ update msg model =
 
         Select2 sel ->
             ( { model | listener2 = sel }
+            , Cmd.none
+            )
+
+        SelectScatter sel ->
+            ( { model | scatterListener = sel }
             , Cmd.none
             )
 
@@ -233,8 +242,68 @@ view model =
                 [ Html.text "A stacked graph."
                 , stacked
                 ]
+            , Html.p []
+                [ Html.text "A scatter plot. Click and drag to draw a box around the points to select." ]
+            , scatter model.scatterListener
             ]
         ]
+
+
+scatter : Charter.Listener -> Html.Html Msg
+scatter listener =
+    let
+        selected =
+            filterBox scatterData listener
+    in
+    Html.div []
+        [ chart (Size 420 220)
+            [ layer
+                (Box 400 200 10 10)
+                [ Charter.include [ ( Just 0, Just 0 ), ( Just 100, Just 100 ) ]
+                , Charter.dot [ Svg.r "3", Svg.fill "gray" ] scatterData
+                , Charter.dot [ Svg.r "4", Svg.fill "red" ] selected
+                , Charter.highlight
+                    [ Svg.fill "rgba(0,0,255,0.1)", Svg.stroke "rgba(0,0,255,0.5)" ]
+                    Charter.FreeForm
+                    listener
+                , Charter.onSelect listener SelectScatter
+                ]
+            ]
+        , Html.p []
+            [ Html.text
+                (String.fromInt (List.length selected)
+                    ++ " of "
+                    ++ String.fromInt (List.length scatterData)
+                    ++ " points selected"
+                )
+            ]
+        ]
+
+
+filterBox : Charter.DataSet -> Charter.Listener -> Charter.DataSet
+filterBox data listener =
+    case Charter.selection listener of
+        Nothing ->
+            []
+
+        Just ( ( x0, y0 ), ( x1, y1 ) ) ->
+            data
+                |> List.filter (\( x, y ) -> x >= x0 && x <= x1 && y >= y0 && y <= y1)
+
+
+scatterData : List Point
+scatterData =
+    [ ( 40.6, 94.3 ), ( 13.5, 33.4 ), ( 93.3, 2.2 ), ( 87.5, 52.2 ), ( 35.8, 54.1 )
+    , ( 84.3, 71.1 ), ( 81.3, 6.6 ), ( 89.7, 63.1 ), ( 3.8, 39 ), ( 6.6, 47.4 )
+    , ( 26.3, 48.4 ), ( 94.5, 33.8 ), ( 61.2, 48.4 ), ( 47, 58.4 ), ( 46.6, 71.2 )
+    , ( 12.4, 60.4 ), ( 93, 92.9 ), ( 15.8, 7.3 ), ( 84.4, 92 ), ( 60.5, 50.5 )
+    , ( 73.4, 39.7 ), ( 24.8, 53.5 ), ( 2.3, 91.9 ), ( 23.9, 91.3 ), ( 53.6, 99.9 )
+    , ( 14.2, 16 ), ( 55.7, 63.9 ), ( 45.1, 20 ), ( 36.8, 24.9 ), ( 71.5, 84.1 )
+    , ( 53.7, 33.1 ), ( 30.3, 33 ), ( 14.5, 29.6 ), ( 74.7, 17.3 ), ( 78.1, 44.1 )
+    , ( 24.3, 86.5 ), ( 97.8, 49.6 ), ( 53, 36.7 ), ( 2.1, 2.4 ), ( 11.2, 30.5 )
+    , ( 38.4, 75.2 ), ( 92.7, 62.4 ), ( 69.9, 17.7 ), ( 50.2, 10.7 ), ( 52.3, 81.7 )
+    , ( 22.1, 12.7 ), ( 82.2, 40.1 ), ( 9.6, 71.9 ), ( 87.4, 18.3 ), ( 74.7, 45.5 )
+    ]
 
 stacked =  Charter.chart (Charter.Size 400 100) [
                   Charter.layer (Charter.Box 400 100 0 0) [
