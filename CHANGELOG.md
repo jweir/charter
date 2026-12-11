@@ -1,3 +1,7 @@
+# 2.2.2
+
+Fix free form selection
+
 # 2.2.1
 
 Fix selection offset for user selection 
